@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>组织绩效（上月结果）</title>
+<style>
+  :root{
+    --bg:#f4f6fa;
+    --card:#ffffff;
+    --line:#e6e9f0;
+    --ink:#1a2233;
+    --ink-2:#5a6577;
+    --ink-3:#8a93a6;
+    --brand:#1f3a93;
+    --brand-2:#2e5bff;
+    --hero:#dc2626;
+    --ok:#16a34a;
+    --warn:#d97706;
+    --bad:#dc2626;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:24px 28px 60px;line-height:1.5;}
+
+  /* 顶部工具栏 */
+  .toolbar{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:20px;gap:16px;flex-wrap:wrap;}
+  .toolbar .left{display:flex;flex-direction:column;gap:4px;}
+  .toolbar .back{font-size:12px;color:var(--brand-2);text-decoration:none;font-weight:600;}
+  .toolbar .back:hover{text-decoration:underline;}
+  .toolbar h1{font-size:22px;font-weight:800;letter-spacing:.5px;}
+  .toolbar .sub{font-size:12px;color:var(--ink-3);}
+  .toolbar .sub b{color:var(--ink-2);font-weight:600;}
+  .toolbar .right{display:flex;align-items:center;gap:12px;}
+  .btn-refresh{flex:none;padding:8px 18px;font-size:13px;font-weight:600;border-radius:8px;border:1px solid var(--brand-2);color:var(--brand-2);background:#fff;cursor:pointer;transition:.15s;}
+  .btn-refresh:hover{background:#eef3ff;}
+  .btn-back{flex:none;padding:8px 18px;font-size:13px;font-weight:600;border-radius:8px;border:1px solid var(--ink-3);color:var(--ink-2);background:#fff;cursor:pointer;transition:.15s;text-decoration:none;}
+  .btn-back:hover{background:#f5f7fb;border-color:var(--brand-2);color:var(--brand-2);}
+  .badge{font-size:11px;color:var(--ink-3);border:1px dashed var(--line);padding:5px 12px;border-radius:20px;}
+
+  section{margin-bottom:24px;}
+  .sec-title{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;margin-bottom:12px;}
+  .sec-title::before{content:"";width:4px;height:15px;border-radius:2px;background:var(--brand-2);}
+  .sec-title small{font-size:12px;color:var(--ink-3);font-weight:400;margin-left:2px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 3px rgba(20,30,60,.05);}
+
+  .dim-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+  .dim-tab{padding:7px 14px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;background:#fff;border:1px solid var(--line);color:var(--ink-2);transition:.15s;}
+  .dim-tab:hover{border-color:var(--brand-2);color:var(--brand-2);}
+  .dim-tab.active{background:var(--brand-2);border-color:var(--brand-2);color:#fff;}
+  .dim-tab .k{font-size:11px;font-weight:400;opacity:.75;margin-left:4px;}
+
+  .overview{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+  .ov-card{position:relative;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px 18px 14px;cursor:pointer;transition:border-color .15s, box-shadow .15s, transform .15s;}
+  .ov-card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(20,30,60,.08);}
+  .ov-card.active{border-color:var(--brand-2);box-shadow:0 6px 20px rgba(46,91,255,.12);}
+  .ov-card .tag{display:inline-block;font-size:24px;font-weight:700;color:var(--brand);}
+  .ov-card .active-tick{font-size:11px;color:var(--brand-2);font-weight:600;white-space:nowrap;}
+  .ov-score{display:flex;align-items:baseline;gap:6px;margin:12px 0 2px;}
+  .ov-score .num{font-size:34px;font-weight:800;color:var(--ink);line-height:1;}
+  .ov-score .den{font-size:14px;color:var(--ink-3);font-weight:500;}
+  .ov-rate{font-size:15px;font-weight:700;color:var(--ok);margin-bottom:6px;}
+  .ov-rate.low{color:var(--bad);}
+  .ov-rate.mid{color:var(--warn);}
+  .ov-bar{height:8px;background:#eef1f7;border-radius:6px;overflow:hidden;margin:8px 0 10px;}
+  .ov-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--brand-2),#6d8bff);}
+  .ov-rank{font-size:12.5px;color:var(--ink-2);margin-bottom:10px;}
+  .ov-rank b{color:var(--ink);font-size:14px;}
+  .ov-head{display:flex;align-items:flex-start;gap:8px;}
+  .ov-rank-badge{margin-left:auto;font-size:20px;font-weight:800;color:var(--brand-2);white-space:nowrap;line-height:1.2;}
+  .ov-dims{border-top:1px dashed var(--line);padding-top:8px;}
+  .mini{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:11.5px;color:var(--ink-2);}
+  .mini .mn{min-width:34px;max-width:64px;flex:none;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mini .mtrack{flex:1;height:6px;background:#eef1f7;border-radius:4px;overflow:hidden;}
+  .mini .mtrack i{display:block;height:100%;border-radius:4px;}
+  .mini .mv{width:36px;flex:none;font-variant-numeric:tabular-nums;text-align:left;}
+  .mini.active .mn,.mini.active .mv{font-weight:700;color:var(--brand);}
+  .mini.active{margin:3px -6px;padding:3px 6px;background:#eef3ff;border-radius:8px;}
+
+  .rank-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;flex-wrap:wrap;gap:8px;}
+  .rank-legend{display:flex;gap:14px;font-size:12px;color:var(--ink-2);align-items:center;flex-wrap:wrap;}
+  .rank-legend span{display:inline-flex;align-items:center;gap:5px;}
+  .dot{width:10px;height:10px;border-radius:3px;display:inline-block;}
+  .chart-wrap{padding:16px 20px 8px;}
+  .rows-holder{position:relative;}
+  .mean-line{position:absolute;top:4px;bottom:8px;border-left:2px dashed var(--warn);z-index:3;pointer-events:none;}
+  .mean-label{position:absolute;top:0;left:-34px;font-size:10px;color:var(--warn);font-weight:700;background:#fff7e8;padding:1px 6px;border-radius:4px;white-space:nowrap;border:1px solid #fde5b8;}
+  .rows{padding-top:20px;}
+  .row{display:grid;grid-template-columns:100px 1fr 44px;align-items:center;gap:10px;padding:4px 0;}
+  .row .name{font-size:12px;color:var(--ink-2);text-align:right;white-space:nowrap;position:relative;}
+  .row .name .rk{color:var(--ink-3);margin-right:4px;font-variant-numeric:tabular-nums;}
+  .row.hero{background:#fdf0f0;border-radius:8px;padding:3px 6px;margin:2px -6px;}
+  .row.hero .name{color:var(--hero);font-weight:800;font-size:15px;}
+  .row.hero .name .rk{color:var(--hero);font-size:14px;}
+  .hero-tag{display:inline-block;font-size:11px;color:#fff;background:var(--hero);border-radius:4px;padding:1px 5px;margin-left:4px;font-weight:600;vertical-align:1px;}
+  .row .track{position:relative;height:20px;overflow:hidden;}
+  .barseg{position:absolute;top:0;bottom:0;border-radius:3px;}
+  .zero-line{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#d3d9e5;z-index:1;}
+  .row.hero .track{height:26px;outline:2px solid rgba(220,38,38,.6);outline-offset:2px;border-radius:5px;}
+  .row .val{font-size:12px;color:var(--ink-2);font-weight:600;font-variant-numeric:tabular-nums;}
+  .row.hero .val{color:var(--hero);font-weight:800;font-size:15px;}
+  .btn-toggle{flex:none;padding:6px 14px;font-size:12px;font-weight:600;border-radius:8px;border:1px solid var(--brand-2);color:var(--brand-2);background:#fff;cursor:pointer;transition:.15s;}
+  .btn-toggle:hover{background:#eef3ff;}
+  .collapsed-sep{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--ink-3);font-size:12px;padding:9px 0 7px;cursor:pointer;user-select:none;}
+  .collapsed-sep .dots{letter-spacing:2px;color:#c3cad6;}
+  .collapsed-sep b{color:var(--brand-2);font-weight:600;}
+  .collapsed-sep:hover b{text-decoration:underline;}
+  .empty-note{padding:32px 20px;text-align:center;color:var(--ink-3);font-size:13px;}
+
+  .table-wrap{padding:6px 8px 8px;overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:1120px;}
+  thead th{background:#f7f9fc;color:var(--ink-2);font-weight:600;text-align:right;padding:11px 12px;border-bottom:2px solid var(--line);white-space:nowrap;}
+  thead th:first-child,tbody td:first-child{text-align:left;}
+  tbody td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;}
+  tbody tr:hover td{background:#fafbfe;}
+  tbody td.metric{font-weight:600;color:var(--ink);}
+  .rate-cell{position:relative;min-width:170px;}
+  .rate-bar{position:absolute;left:0;top:12px;bottom:12px;width:0;border-radius:3px;opacity:.22;}
+  .rate-txt{position:relative;z-index:2;}
+  .gap-cell{font-weight:600;}
+  .gap-cell.pos{color:var(--ok);}
+  .gap-cell.neg{color:var(--bad);}
+  .pill{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;font-weight:600;}
+  .pill.ok{background:#e8f6ec;color:var(--ok);}
+  .pill.warn{background:#fdf3e0;color:var(--warn);}
+  .pill.bad{background:#fdeaea;color:var(--bad);}
+  .table-foot{font-size:12px;color:var(--ink-3);padding:8px 14px 14px;line-height:1.7;}
+  .ctr{text-align:center!important;}
+  .d-item{margin-bottom:18px;}
+  .d-head{display:flex;align-items:baseline;gap:10px;margin-bottom:6px;flex-wrap:wrap;}
+  .d-head b{font-size:14px;color:var(--brand);}
+  .d-src{font-size:11px;color:var(--ink-3);}
+  .d-note{font-size:11.5px;color:var(--ink-2);background:#f7f9fc;border-radius:8px;padding:8px 12px;margin-top:8px;line-height:1.7;}
+  .subtabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+  .subtab{padding:5px 14px;font-size:12px;font-weight:600;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer;transition:.12s;}
+  .subtab:hover{border-color:var(--warn);color:var(--warn);}
+  .subtab.active{background:var(--warn);border-color:var(--warn);color:#fff;}
+
+  .loading{padding:80px 20px;text-align:center;color:var(--ink-3);font-size:14px;}
+
+  @media (max-width:1100px){.overview{grid-template-columns:repeat(2,1fr);}}
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="left">
+    <h1>组织绩效（上月结果）</h1>
+    <div class="sub">数据截至：<b id="metaPeriod">—</b> · 数据版本：<b id="metaTime">—</b> · <span id="syncState">等待加载</span></div>
+  </div>
+  <div class="right">
+    <a class="btn-back" href="https://bj-marketing-cockpit.app.workbuddy.host/?sharecode=223MJJIZNE" target="_top">返回门户</a>
+    <span class="badge">每日自动同步</span>
+    <button class="btn-refresh" id="refreshBtn">刷新数据</button>
+  </div>
+</div>
+
+<section>
+  <div class="dim-tabs" id="dimTabs"></div>
+  <div class="subtabs" id="subtabs"></div>
+</section>
+
+<section>
+  <div class="sec-title">第一部分 · 四大板块总览 <small>含得分率与维度拆解；点卡片切板块、点维度条切指标</small></div>
+  <div class="overview" id="overview"><div class="loading">数据加载中…</div></div>
+</section>
+
+<section>
+  <div class="sec-title">第二部分 · 分公司得分排名 <small>堆叠柱 = 各维度合计；虚线均值线贯穿全图；北京分公司重点突出</small></div>
+  <div class="card">
+    <div class="rank-head chart-wrap">
+      <div class="rank-legend" id="rankLegend"></div>
+      <button class="btn-toggle" id="toggleBtn">显示全部分公司</button>
+    </div>
+    <div class="chart-wrap">
+      <div class="rows-holder">
+        <div class="mean-line" id="meanLine"><span class="mean-label" id="meanLabel"></span></div>
+        <div class="rows" id="rankChart"></div>
+      </div>
+    </div>
+    <div class="chart-foot" id="rankFoot"></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-title">第三部分 · <span id="premiumSecName">保费指标达成情况</span> <small>不同板块考核不同险种指标（随板块切换）</small></div>
+  <div class="card">
+    <div class="table-wrap" id="premiumTable"></div>
+    <div class="table-foot" id="premiumFoot"></div>
+  </div>
+</section>
+
+<script src="../data/monthly.js"></script>
+<script>
+/* ================ 数据加载与同步 ================ */
+let DATA = window.PERFORMANCE_DATA || null;
+let syncTimer = null;
+
+function updateMeta(){
+  const m = DATA.meta || {};
+  document.getElementById("metaPeriod").textContent = m.period || "—";
+  const t = new Date(m.generatedAt);
+  document.getElementById("metaTime").textContent = isNaN(t) ? "—" :
+    `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")} ${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")}`;
+  document.getElementById("syncState").textContent = "已同步";
+  document.getElementById("syncState").style.color = "#16a34a";
+}
+
+function loadData(){
+  fetch("../data/monthly.json", { cache: "no-store" })
+    .then(r => { if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+    .then(d => {
+      DATA = d;
+      renderAll();
+      updateMeta();
+    })
+    .catch(e => {
+      if(DATA){
+        // 本地双击（file://）下 fetch 不可用：沿用 script 已加载的数据
+        document.getElementById("syncState").textContent = "本地数据";
+        document.getElementById("syncState").style.color = "#8a93a6";
+      }else{
+        document.getElementById("syncState").textContent = "加载失败";
+        document.getElementById("syncState").style.color = "#dc2626";
+        document.getElementById("overview").innerHTML = `<div class="loading">数据加载失败：${e.message}<br>请确认 data/performance.js 或 performance.json 已存在。</div>`;
+      }
+    });
+}
+
+/* ================ 渲染逻辑 ================ */
+const SECTORS = () => DATA.sectors;
+const DIMS = () => DATA.dims;
+const WEIGHTS = () => DATA.weights;
+const BEIJING = () => DATA.beijingName;
+
+const ADJUST_KEY = () => DATA.adjustKey || "专项指标";
+const dimIndex = key => DIMS().findIndex(d => d.key === key);
+// 基础维度（计入满分、参与堆叠）：排除加减分项（专项）与不涉及维度
+function baseIdx(sector){ return DIMS().map((d,i)=>i).filter(i => DIMS()[i].key !== ADJUST_KEY() && WEIGHTS()[sector][DIMS()[i].key] != null); }
+function fullOf(sector){ return (DATA.full && DATA.full[sector]) || 100; }
+function validRecs(sector){ return DATA.branches[sector].filter(r => r != null); }
+function totalOf(rec, sector, dimIdxArg){
+  if(dimIdxArg != null) return rec.d[dimIdxArg];
+  return rec.d.reduce((a,v,i)=> a + (v==null?0:v), 0);  // 六维全加 = 综合分（含专项加减分）
+}
+function beijingRec(sector){ return validRecs(sector).find(r => r.name === BEIJING()); }
+function rankOf(sector, dimIdxArg){
+  const recs = validRecs(sector);
+  const bj = beijingRec(sector);
+  const my = totalOf(bj, sector, dimIdxArg);
+  return recs.filter(r => totalOf(r, sector, dimIdxArg) > my).length + 1;
+}
+
+let state = { sector:"整体", dim:"综合", expandAll:false, subitem:null };
+
+function renderTabs(){
+  const tabs = [{key:"综合", w:fullOf(state.sector)}].concat(DIMS());
+  document.getElementById("dimTabs").innerHTML = tabs.map(t=>{
+    const active = state.dim === t.key;
+    const na = t.key!=="综合" && WEIGHTS()[state.sector][t.key]==null;
+    const wTxt = t.key==="综合" ? `满分 ${fullOf(state.sector)}`
+      : na ? "不涉及"
+      : (t.key===ADJUST_KEY() ? `±${WEIGHTS()[state.sector][t.key]}分` : `满分 ${WEIGHTS()[state.sector][t.key]}`);
+    return `<span class="dim-tab ${active?'active':''}" data-dim="${t.key}" title="${na?'该板块不涉及此维度':''}">${t.key==="综合"?"综合":t.short}<span class="k">${wTxt}</span></span>`;
+  }).join("");
+  document.querySelectorAll(".dim-tab").forEach(t=>{
+    t.addEventListener("click",()=>{ state.dim=t.dataset.dim; state.subitem=null; renderAll(); });
+  });
+}
+
+/* 子项按钮：点维度后显示该维度的子项，点子项切换排名图 */
+function renderSubitemTabs(){
+  const el = document.getElementById("subtabs");
+  if(!el) return;
+  const sub = DATA.subitems && DATA.subitems[state.dim];
+  const sd = sub && sub[state.sector];
+  if(!sd || !sd.items || !sd.items.length){
+    el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = sd.items.map((it,i)=>{
+    const active = state.subitem === it;
+    return `<span class="subtab ${active?'active':''}" data-sub="${it}">${it}</span>`;
+  }).join("");
+  el.querySelectorAll(".subtab").forEach(b=>b.onclick=()=>{
+    state.subitem = b.dataset.sub;
+    renderSubitemTabs();
+    renderRank();
+    renderPremium();
+  });
+}
+
+function renderOverview(){
+  const el = document.getElementById("overview");
+  const isDim = state.dim !== "综合";
+  const dimIdx = isDim ? dimIndex(state.dim) : null;
+  const isAdjust = isDim && state.dim === ADJUST_KEY();
+  const adjIdx = dimIndex(ADJUST_KEY());
+
+  el.innerHTML = SECTORS().map(s=>{
+    const full = fullOf(s);
+    const bj = beijingRec(s);
+    const na = isDim && WEIGHTS()[s][state.dim]==null;
+    let score, rank, main;
+    if(na){
+      score=null; rank=null;
+      main = `<div class="ov-score"><span class="num" style="font-size:22px;color:var(--ink-3)">不涉及</span></div>
+              <div class="ov-rate" style="color:var(--ink-3)">该板块不考核${state.dim}</div>`;
+    }else{
+      score = totalOf(bj, s, dimIdx);
+      rank = rankOf(s, dimIdx);
+      if(isAdjust){
+        const sign = score>=0?"+":"";
+        main = `<div class="ov-score"><span class="num" style="color:${score>=0?'#16a34a':'#dc2626'}">${sign}${score.toFixed(1)}</span><span class="den">分（上限 ${WEIGHTS()[s][state.dim]}）</span></div>
+                <div class="ov-rate" style="color:var(--ink-3)">加减分项 · 在满分外上下浮动</div>`;
+      }else{
+        const fullFor = isDim ? WEIGHTS()[s][state.dim] : full;
+        const rate = score / fullFor * 100;
+        const rateCls = rate>=80?"":rate>=50?"mid":"low";
+        main = `<div class="ov-score"><span class="num">${score.toFixed(1)}</span><span class="den">/ ${isDim?fullFor:full} 分</span></div>
+                <div class="ov-rate ${rateCls}">得分率 ${rate.toFixed(1)}%</div>
+                <div class="ov-bar"><i style="width:${Math.min(100,Math.max(0,rate))}%"></i></div>`;
+      }
+    }
+    const active = s===state.sector;
+    const rankTxt = na ? "" : `第 ${rank} 名`;
+
+    // 构成条：综合=六维；保费/价值/队伍=该维度子项；其余沿用六维
+    let miniAdj = "";
+    const av = bj.d[adjIdx];
+    if(av != null){
+      const alim = WEIGHTS()[s][ADJUST_KEY()];
+      const sign = av>=0?"+":"";
+      const actAdj = state.dim === ADJUST_KEY();
+      const barW = Math.min(Math.abs(av)/alim*100, 100);
+      miniAdj = `<div class="mini ${actAdj?'active':''}" data-dim="${ADJUST_KEY()}">
+        <span class="mn">${DIMS()[adjIdx].short}</span>
+        <span class="mtrack"><i style="width:${barW}%;background:${av>=0?DIMS()[adjIdx].color:'#dc2626'}"></i></span>
+        <span class="mv" style="${av<0?'color:#dc2626':''}">${sign}${av.toFixed(1)}</span>
+      </div>`;
+    }
+    let minisHtml = "";
+    if(isDim){
+      const sub = DATA.subitems && DATA.subitems[state.dim];
+      const sd = sub && sub[s];
+      if(sd && sd.items && sd.items.length){
+        minisHtml = sd.items.map((it,i)=>{
+          const v = sd.data[bj.name] ? sd.data[bj.name][i] : null;
+          const fullv = (sd.fulls && sd.fulls[i]) || 1;
+          const r = v==null ? 0 : v/fullv*100;
+          const act = state.subitem === it;
+          return `<div class="mini ${act?'active':''}" data-sub="${it}">
+            <span class="mn">${it}</span>
+            <span class="mtrack"><i style="width:${Math.min(Math.max(r,0),100)}%;background:${DIMS()[dimIdx].color}"></i></span>
+            <span class="mv">${v==null?'—':v.toFixed(2)}</span>
+          </div>`;
+        }).join("");
+      }
+    }
+    if(!minisHtml && !na){
+      minisHtml = baseIdx(s).map(i=>{
+        const d = DIMS()[i];
+        const v = bj.d[i];
+        const w = WEIGHTS()[s][d.key];
+        const r = v / w * 100;
+        const act = state.dim === d.key;
+        return `<div class="mini ${act?'active':''}" data-dim="${d.key}">
+          <span class="mn">${d.short}</span>
+          <span class="mtrack"><i style="width:${Math.min(Math.max(r,0),100)}%;background:${d.color}"></i></span>
+          <span class="mv">${r.toFixed(0)}%</span>
+        </div>`;
+      }).join("") + miniAdj;
+    }
+
+    return `<div class="ov-card ${active?'active':''}" data-sector="${s}">
+      <div class="ov-head">
+        <span class="tag">${s}</span>
+        ${active?'<span class="active-tick">当前板块</span>':''}
+        ${rankTxt ? `<span class="ov-rank-badge">${rankTxt}</span>` : ''}
+      </div>
+      ${main}
+      <div class="ov-dims">${minisHtml}</div>
+    </div>`;
+  }).join("");
+
+  document.querySelectorAll(".ov-card").forEach(c=>{
+    c.addEventListener("click",()=>{ state.sector=c.dataset.sector; renderAll(); });
+  });
+  document.querySelectorAll(".mini").forEach(m=>{
+    m.addEventListener("click",e=>{
+      if(m.dataset.sub){
+        state.subitem = m.dataset.sub;
+        renderOverview(); renderSubitemTabs(); renderRank(); renderPremium();
+      }else if(m.dataset.dim){
+        state.dim = m.dataset.dim; state.subitem = null; renderAll();
+      }
+      e.stopPropagation();
+    });
+  });
+}
+
+function renderRank(){
+  const s = state.sector;
+  const isDim = state.dim !== "综合";
+  const dimIdx = isDim ? dimIndex(state.dim) : null;
+  const isAdjust = isDim && state.dim === ADJUST_KEY();
+  const full = fullOf(s);
+  const adjIdx = dimIndex(ADJUST_KEY());
+  const adjLimit = WEIGHTS()[s][ADJUST_KEY()] || 7;
+
+  if(isDim && WEIGHTS()[s][state.dim]==null){
+    document.getElementById("rankLegend").innerHTML = `<span>${state.dim}</span>`;
+    document.getElementById("rankChart").innerHTML = `<div class="empty-note">「${s}」板块不涉及「${state.dim}」，无该维度数据。</div>`;
+    document.getElementById("meanLine").style.display = "none";
+    document.getElementById("rankFoot").innerHTML = `中介板块不考核队伍指标（权重「不涉及」），柱状图默认不含该维度。`;
+    document.getElementById("toggleBtn").style.visibility = "hidden";
+    return;
+  }
+  document.getElementById("meanLine").style.display = "block";
+  document.getElementById("toggleBtn").style.visibility = "visible";
+
+  const baseIdxArr = baseIdx(s);
+  const recs = validRecs(s);
+  let rows;
+  let barDen = full;   // 柱长基准：子项模式下用子项最大值归一化
+  if(state.subitem){
+    const sub = DATA.subitems && DATA.subitems[state.dim];
+    const sd = sub && sub[s];
+    const idx = sd ? sd.items.indexOf(state.subitem) : -1;
+    if(sd && idx >= 0){
+      rows = recs.map(r=>{
+        const v = sd.data[r.name] ? sd.data[r.name][idx] : null;
+        return {name:r.name, val:v, d:r.d};
+      }).filter(r=> r.val != null).sort((a,b)=> b.val - a.val);
+      const mx = Math.max(...rows.map(r=>r.val)) || 1;
+      barDen = mx;
+    }
+  }
+  if(!rows){
+    rows = recs.map(r=> ({ name:r.name, val:totalOf(r,s,dimIdx), d:r.d })).sort((a,b)=> b.val - a.val);
+  }
+  const N = rows.length;
+  const mean = rows.reduce((a,b)=>a+b.val,0)/N;
+  const bjRank = rows.findIndex(r=>r.name===BEIJING())+1;
+
+  if(state.subitem){
+    document.getElementById("rankLegend").innerHTML = `
+      <span><i class="dot" style="background:${DIMS()[dimIdx].color}"></i> ${state.subitem}得分</span>
+      <span>${N} 家均值 <b style="color:#d97706">${mean.toFixed(2)}</b></span>
+      <span><i class="dot" style="background:#fff;border:2px solid #dc2626"></i> ${BEIJING()}分公司（我司）</span>`;
+  }else if(isDim){
+    const dm = DIMS()[dimIdx];
+    document.getElementById("rankLegend").innerHTML = `
+      <span><i class="dot" style="background:${dm.color}"></i> ${dm.key}${isAdjust?'（加减分）':'得分'}</span>
+      <span>${N} 家均值 <b style="color:#d97706">${isAdjust ? (mean>=0?"+":"")+mean.toFixed(1) : mean.toFixed(1)}</b></span>
+      <span><i class="dot" style="background:#fff;border:2px solid #dc2626"></i> ${BEIJING()}分公司（我司）</span>`;
+  }else{
+    document.getElementById("rankLegend").innerHTML = baseIdxArr.map(i=>{
+      const dm = DIMS()[i];
+      return `<span><i class="dot" style="background:${dm.color}"></i> ${dm.key}</span>`;
+    }).join("") + `<span><i class="dot" style="background:${DIMS()[adjIdx].color}"></i> 专项(±)</span>
+      <span>${N} 家均值 <b style="color:#d97706">${mean.toFixed(1)}</b></span>
+      <span><i class="dot" style="background:#fff;border:2px solid #dc2626"></i> ${BEIJING()}分公司（我司）</span>`;
+  }
+
+  const el = document.getElementById("rankChart");
+  el.innerHTML = "";
+  const TOP = 3, BOTTOM = 3, NEAR = 2;
+  const shouldShow = rank => rank<=TOP || rank>=N-BOTTOM+1 || Math.abs(rank-bjRank)<=NEAR;
+
+  const makeRow = ({name,val,d}, rank)=>{
+    const div = document.createElement("div");
+    div.className = "row" + (name===BEIJING() ? " hero":"");
+    let bars;
+    if(isDim){
+      if(isAdjust){
+        const absW = Math.min(Math.abs(val)/adjLimit, 1) * 50;
+        if(val>=0){
+          bars = `<div class="zero-line"></div><div class="barseg" style="left:50%;width:${absW.toFixed(2)}%;background:${DIMS()[dimIdx].color}"></div>`;
+        }else{
+          bars = `<div class="zero-line"></div><div class="barseg" style="left:${(50-absW).toFixed(2)}%;width:${absW.toFixed(2)}%;background:#dc2626"></div>`;
+        }
+      }else{
+        bars = `<div class="barseg" style="left:0%;width:${(val/barDen*100).toFixed(2)}%;background:${DIMS()[dimIdx].color}"></div>`;
+      }
+    }else{
+      let acc = 0;
+      bars = baseIdxArr.map(i=>{
+        const v = d[i]==null?0:d[i];
+        const w = v/full*100;
+        const seg = `<div class="barseg" style="left:${acc.toFixed(2)}%;width:${w.toFixed(2)}%;background:${DIMS()[i].color}"></div>`;
+        acc += w;
+        return seg;
+      }).join("");
+      const adjV = d[adjIdx];
+      if(adjV != null && adjV > 0){
+        const w = adjV/full*100;
+        bars += `<div class="barseg" style="left:${acc.toFixed(2)}%;width:${w.toFixed(2)}%;background:${DIMS()[adjIdx].color}"></div>`;
+      }
+    }
+    const vTxt = (isDim && isAdjust) ? (val>=0?"+":"")+val.toFixed(1) : val.toFixed(1);
+    div.innerHTML = `
+      <div class="name"><span class="rk">${rank}.</span>${name}${name===BEIJING()?'<span class="hero-tag">我司</span>':''}</div>
+      <div class="track">${bars}</div>
+      <div class="val">${vTxt}</div>`;
+    return div;
+  };
+  const makeSep = n=>{
+    const d = document.createElement("div");
+    d.className = "collapsed-sep";
+    d.innerHTML = `<span class="dots">⋯⋯</span><span>中间还有 <b>${n}</b> 家已折叠</span><span class="dots">⋯⋯</span>`;
+    d.addEventListener("click",()=>{ state.expandAll = true; renderRank(); });
+    return d;
+  };
+
+  if(state.expandAll){
+    rows.forEach((r,idx)=> el.appendChild(makeRow(r, idx+1)));
+  }else{
+    let hidden = 0;
+    rows.forEach((r,idx)=>{
+      const rank = idx+1;
+      if(shouldShow(rank)){
+        if(hidden>0){ el.appendChild(makeSep(hidden)); hidden=0; }
+        el.appendChild(makeRow(r, rank));
+      }else{ hidden++; }
+    });
+    if(hidden>0) el.appendChild(makeSep(hidden));
+  }
+
+  document.getElementById("toggleBtn").textContent =
+    state.expandAll ? "收起（仅看重点）" : `显示全部 ${N} 家`;
+
+  let pct, meanTxt;
+  if(isAdjust){
+    pct = (50 + (mean/adjLimit)*50).toFixed(2);
+    meanTxt = "均值 " + (mean>=0?"+":"") + mean.toFixed(1);
+  }else{
+    pct = (mean/barDen*100).toFixed(2);
+    meanTxt = "均值 " + mean.toFixed(2);
+  }
+  document.getElementById("meanLine").style.left = pct+"%";
+  document.getElementById("meanLabel").textContent = meanTxt;
+
+  document.getElementById("rankFoot").innerHTML = state.subitem
+    ? `当前子项：<b style="color:${DIMS()[dimIdx].color}">${state.dim} › ${state.subitem}</b>。虚线 = ${N} 家该子项均值；<b style="color:#dc2626">${BEIJING()}分公司（我司）</b> 红框标出。`
+    : isAdjust
+    ? `${state.dim}为加减分项（上限 ${adjLimit} 分，可正可负），不计入满分。虚线 = 均值（0 点居中）。<b style="color:#dc2626">${BEIJING()}分公司（我司）</b> 红框标出。`
+    : isDim
+    ? `当前维度：<b style="color:${DIMS()[dimIdx].color}">${state.dim}</b>（满分 ${WEIGHTS()[s][state.dim]} 分）。虚线 = ${N} 家该维度均值；<b style="color:#dc2626">${BEIJING()}分公司（我司）</b> 红框标出。`
+    : `得分 = ${baseIdxArr.map(i=>DIMS()[i].key).join(" + ")}（五维合计，满分 ${full}）+ 专项加减分。虚线 = ${N} 家综合分均值；<b style="color:#dc2626">${BEIJING()}分公司（我司）</b> 红框标出。`;
+}
+
+function renderDetailTable(detail){
+  // items 列表：每个明细项一张表 + 标题 + 数据来源 + 备注；未选子项不显示，选了子项只显示该子项
+  if(detail.items){
+    if(!state.subitem) return "";
+    const sb = (state.subitem||"").replace(/\s/g,"");
+    const items = detail.items.filter(it => {
+      const a = (it.title||"").replace(/\s/g,"");
+      const al = (it.alias||"").replace(/\s/g,"");
+      const nameMatch = a === sb || a.includes(sb) || sb.includes(a) || (al && (al === sb || al.includes(sb) || sb.includes(al)));
+      if(!nameMatch) return false;
+      // 渠道专属项（标题以营销/银保/中介开头）：非整体板块时须与当前板块匹配
+      const m = (it.title||"").match(/^(营销|银保|中介)/);
+      if(m && state.sector !== "整体" && m[1] !== state.sector) return false;
+      return true;
+    });
+    return items.map(item=>`
+      <div class="d-item">
+        <div class="d-head"><b>${item.title}</b>${item.source?`<span class="d-src">数据来源：${item.source}</span>`:''}</div>
+        <table>
+          <thead><tr>${item.header.map((h,i)=>`<th class="${i>0?'ctr':''}">${h}</th>`).join("")}</tr></thead>
+          <tbody>${item.rows.map(row=>`<tr>${row.map((c,i)=>`<td class="${i>0?'ctr':''}">${c}</td>`).join("")}</tr>`).join("")}</tbody>
+        </table>
+        ${item.note?`<div class="d-note">${item.note}</div>`:''}
+      </div>`).join("");
+  }
+  // 单表格（队伍指标）
+  let header = detail.header;
+  let rows = detail.rows;
+  if(state.dim === "队伍指标" && state.sector !== "整体"){
+    rows = rows.filter(r => r[0] === state.sector);
+    header = header.slice(1);
+    rows = rows.map(r => r.slice(1));
+  }
+  return `<table>
+    <thead><tr>${header.map((h,i)=>`<th class="${i>0?'ctr':''}">${h}</th>`).join("")}</tr></thead>
+    <tbody>
+      ${rows.map(row=>`<tr>${row.map((c,i)=>`<td class="${i>0?'ctr':''}">${c}</td>`).join("")}</tr>`).join("")}
+    </tbody>
+  </table>`;
+}
+
+function renderPremium(){
+  const detail = DATA.detail && DATA.detail[state.dim];
+  if(detail){
+    document.getElementById("premiumTable").innerHTML = renderDetailTable(detail);
+    document.getElementById("premiumFoot").innerHTML = `${state.dim} · 北京分公司达成明细（数据来源：分公司绩效考核指标追踪表）`;
+    const tn = document.getElementById("premiumSecName");
+    if(tn) tn.textContent = state.dim + "达成明细";
+    return;
+  }
+  const tn = document.getElementById("premiumSecName");
+  if(tn) tn.textContent = "保费指标达成情况";
+  const rows = DATA.premium.filter(p=> p.sector===state.sector);
+  const pillFor = r => r>=100?`<span class="pill ok">已达标</span>`:r>=80?`<span class="pill warn">接近</span>`:`<span class="pill bad">滞后</span>`;
+
+  document.getElementById("premiumTable").innerHTML = `
+    <table>
+      <thead><tr>
+        <th>保费考核指标</th><th>年度目标</th><th>序时目标</th><th>达成保费</th>
+        <th>序时达成率</th><th>达成率</th><th>距年度 50% 目标所需</th><th>距年度 60% 目标所需</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(r=>{
+          const rate = r.ach/r.annual*100;
+          const schedRate = r.ach/r.sched*100;
+          const gap50 = Math.max(0, r.annual*0.50 - r.ach);
+          const gap60 = Math.max(0, r.annual*0.60 - r.ach);
+          return `<tr>
+            <td class="metric">${r.metric}<small>万元</small></td>
+            <td>${r.annual.toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+            <td>${r.sched.toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+            <td>${r.ach.toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+            <td>${schedRate.toFixed(1)}% ${pillFor(schedRate)}</td>
+            <td class="rate-cell">
+              <span class="rate-bar" style="width:${Math.min(100,rate)}%;background:${rate>=80?'#34d399':rate>=50?'#fbbf24':'#f87171'}"></span>
+              <span class="rate-txt">${rate.toFixed(1)}% ${pillFor(rate)}</span>
+            </td>
+            <td class="gap-cell ${gap50===0?'pos':'neg'}">${gap50===0?"—":gap50.toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+            <td class="gap-cell ${gap60===0?'pos':'neg'}">${gap60===0?"—":gap60.toLocaleString("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>`;
+
+  const desc = {
+    "整体":"整体口径考核 5 项：趸交保费、首年期交保费、长缴期期交保费、短期险保费、标准保费。",
+    "营销":"营销口径考核 4 项：首年期交保费、长缴期期交保费、短期险保费、标准保费（无趸交）。",
+    "银保":"银保口径考核 5 项：趸交保费、首年期交保费、5年期及以上首年期期交保费、短期险保费、标准保费。",
+    "中介":"中介口径考核 3 项：首年期交保费、长缴期期交保费、标准保费。",
+  };
+  document.getElementById("premiumFoot").innerHTML =
+    `${desc[state.sector]} 单位：万元；达成率 = 达成 ÷ 年度目标；序时达成率 = 达成 ÷ 序时目标；距 50%/60% 目标所需 = 年度目标×50%/60% − 达成保费（已达标显示「—」）。`;
+}
+
+function renderAll(){ renderTabs(); renderSubitemTabs(); renderOverview(); renderRank(); renderPremium(); }
+
+document.getElementById("toggleBtn").addEventListener("click",()=>{
+  state.expandAll = !state.expandAll;
+  renderRank();
+});
+document.getElementById("refreshBtn").addEventListener("click",()=>{
+  document.getElementById("syncState").textContent = "正在刷新…";
+  document.getElementById("syncState").style.color = "#d97706";
+  loadData();
+});
+
+// 首次加载：优先用 script 已加载的数据（支持双击直开），再进行 fetch 自动同步
+if(DATA){ renderAll(); updateMeta(); } else { loadData(); }
+syncTimer = setInterval(loadData, 60000);
+</script>
+</body>
+</html>

@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>组织绩效 · 模拟推演</title>
+<style>
+  :root{
+    --bg:#f4f6fa;--card:#fff;--line:#e6e9f0;--ink:#1a2233;--ink-2:#5a6577;--ink-3:#8a93a6;
+    --brand:#1f3a93;--brand-2:#2e5bff;--hero:#dc2626;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;background:#fff;border-bottom:1px solid var(--line);}
+  .topbar .left h1{font-size:18px;font-weight:800;}
+  .topbar .left .sub{font-size:12px;color:var(--ink-3);margin-top:2px;}
+  .topbar .back{font-size:12px;color:var(--brand-2);text-decoration:none;font-weight:600;}
+  .topbar-right{display:flex;align-items:center;gap:12px;}
+  .btn-back{flex:none;padding:8px 18px;font-size:13px;font-weight:600;border-radius:8px;border:1px solid var(--ink-3);color:var(--ink-2);background:#fff;cursor:pointer;transition:.15s;text-decoration:none;}
+  .btn-back:hover{background:#f5f7fb;border-color:var(--brand-2);color:var(--brand-2);}
+  .sim-shell{display:flex;align-items:stretch;min-height:600px;}
+  .sim-main{flex:1;padding:18px 20px 40px;min-width:0;}
+  .sim-panel{width:400px;flex:none;background:#fff;border-left:1px solid var(--line);padding:18px 18px 30px;overflow-y:auto;}
+
+  .panel-sec{margin-bottom:16px;}
+  .panel-sec h4{font-size:13px;color:var(--ink-2);margin-bottom:8px;font-weight:700;}
+
+  /* 板块区块 */
+  .sec-block{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden;}
+  .sec-block.has-sim{border-color:var(--warn);}
+  .sec-head{display:flex;justify-content:space-between;align-items:center;padding:9px 13px;background:#f7f9fc;cursor:pointer;font-size:13.5px;font-weight:700;user-select:none;}
+  .sec-head:hover{background:#eef2fb;}
+  .sec-head .left{display:flex;align-items:center;gap:6px;}
+  .sec-head .dot{width:7px;height:7px;border-radius:50%;background:#d3d9e5;}
+  .sec-block.has-sim .sec-head .dot{background:var(--warn);}
+  .sec-head .cnt{font-size:11px;color:var(--warn);font-weight:600;}
+  .sec-arrow{color:var(--ink-3);transition:transform .2s;}
+  .sec-block.collapsed .sec-arrow{transform:rotate(-90deg);}
+  .sec-body{padding:8px 12px 10px;}
+  .sec-block.collapsed .sec-body{display:none;}
+
+  .m-item{padding:7px 0;border-bottom:1px dashed #eef1f7;}
+  .m-item:last-child{border-bottom:0;}
+  .m-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+  .m-name{font-size:12.5px;font-weight:600;}
+  .m-name .m-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px;background:#d3d9e5;}
+  .m-item.sim-on .m-name .m-dot{background:var(--warn);}
+  .m-full{font-size:10.5px;color:var(--ink-3);font-weight:400;}
+  .m-opts{display:flex;flex-wrap:wrap;gap:4px;}
+  .m-btn{padding:3px 8px;font-size:11px;font-weight:600;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer;transition:.12s;}
+  .m-btn:hover{border-color:var(--brand-2);color:var(--brand-2);}
+  .m-btn.active{background:var(--brand-2);border-color:var(--brand-2);color:#fff;}
+  .m-btn.custom-on{background:var(--warn);border-color:var(--warn);color:#fff;}
+  .m-btn.done{background:#e9ebf0;border-color:#dcdfe6;color:#a0a8b8;cursor:not-allowed;}
+  .m-btn.done:hover{border-color:#dcdfe6;color:#a0a8b8;}
+  .m-input{width:100%;margin-top:5px;padding:6px 9px;font-size:12.5px;border:1px solid var(--warn);border-radius:6px;display:none;}
+  .m-input.show{display:block;}
+  .m-input:focus{outline:none;box-shadow:0 0 0 2px rgba(245,158,11,.15);}
+  .m-cur{font-size:10.5px;color:var(--ink-3);margin-top:4px;}
+
+  .summary{background:#f7f9fc;border-radius:12px;padding:14px 16px;margin-top:6px;}
+  .sum-sec{font-size:12.5px;font-weight:700;color:var(--ink);margin:6px 0 4px;}
+  .sum-sec.first{margin-top:0;}
+  .subchange{font-size:12px;color:var(--ink-2);padding:3px 0;border-bottom:1px dashed #eef1f7;display:flex;justify-content:space-between;gap:8px;}
+  .subchange:last-child{border-bottom:0;}
+  .srow{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-top:1px solid var(--line);margin-top:4px;gap:10px;}
+  .srow .k{color:var(--ink-2);}
+  .srow .v{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;}
+  .delta-up{color:var(--ok);font-weight:800;}
+  .delta-down{color:var(--bad);font-weight:800;}
+  .hint{font-size:11.5px;color:var(--ink-3);margin-top:10px;line-height:1.6;background:#fffbea;border:1px solid #fde5b8;border-radius:8px;padding:8px 10px;}
+  .btn-reset{margin-top:14px;width:100%;padding:9px;font-size:13px;font-weight:600;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer;}
+  .btn-reset:hover{background:#f5f7fb;}
+
+  .sec-title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:16px 0 10px;}
+  .sec-title::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--brand-2);}
+  .sec-title small{font-size:12px;color:var(--ink-3);font-weight:400;}
+  .overview{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+  .ov-card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px 16px 12px;position:relative;}
+  .ov-card.sim{border-color:var(--warn);box-shadow:0 4px 16px rgba(217,119,6,.15);}
+  .ov-card .tag{font-size:18px;font-weight:800;color:var(--brand);}
+  .ov-card .simtag{position:absolute;top:12px;right:12px;font-size:10px;color:#fff;background:var(--warn);border-radius:8px;padding:2px 6px;font-weight:700;}
+  .ov-score{display:flex;align-items:baseline;gap:6px;margin:10px 0 4px;}
+  .ov-score .num{font-size:30px;font-weight:800;line-height:1;}
+  .ov-score .num.new{color:var(--warn);}
+  .ov-score .den{font-size:13px;color:var(--ink-3);}
+  .ov-change{font-size:12px;font-weight:700;min-height:18px;}
+  .ov-rank{font-size:12px;color:var(--ink-2);}
+  .ov-rank b{font-size:13px;}
+  .ov-actual{display:flex;align-items:baseline;justify-content:space-between;margin-top:8px;padding:4px 0;border-bottom:1px dashed #eef1f7;}
+  .ov-actual .lbl{font-size:11px;color:var(--ink-3);}
+  .ov-actual .num{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;}
+  .ov-sim{margin-top:8px;padding:8px 10px;background:#fff7e8;border:1px dashed #f59e0b;border-radius:8px;}
+  .os-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;}
+  .os-row+.os-row{margin-top:3px;}
+  .os-row .lbl{font-size:11px;color:var(--warn);font-weight:700;}
+  .os-row .num{font-size:20px;font-weight:800;color:#d97706;font-variant-numeric:tabular-nums;}
+
+  .gap-overview{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;overflow-x:auto;margin-bottom:6px;}
+  .gap-table{width:100%;border-collapse:collapse;font-size:12px;min-width:620px;}
+  .gap-table th{background:#f7f9fc;color:var(--ink-2);font-weight:600;padding:7px 9px;border-bottom:2px solid var(--line);text-align:right;white-space:nowrap;}
+  .gap-table th.c-l{text-align:left;}
+  .gap-table td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .gap-table td.c-l{text-align:left;}
+  .gap-table td.rate{color:var(--warn);font-weight:700;}
+  .gap-table td.gap{color:var(--bad);font-weight:600;}
+  .gap-table td.done{color:var(--ink-3);}
+  .gap-table td[rowspan]{font-weight:700;color:var(--brand);vertical-align:middle;}
+  .rank-wrap{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px 10px;}
+  .rank-tabs{display:flex;gap:4px;}
+  .rank-tab{padding:3px 11px;font-size:11.5px;font-weight:600;border-radius:6px;border:1px solid var(--line);cursor:pointer;background:#fff;color:var(--ink-2);}
+  .rank-tab.active{background:var(--brand-2);color:#fff;border-color:var(--brand-2);}
+  .rank-tab.has-sim{border-color:var(--warn);color:var(--warn);}
+  .row{display:grid;grid-template-columns:96px 1fr 46px;align-items:center;gap:10px;padding:4px 0;}
+  .row .name{font-size:12px;color:var(--ink-2);text-align:right;white-space:nowrap;}
+  .row .name .rk{color:var(--ink-3);margin-right:4px;}
+  .row.hero{background:#fdf0f0;border-radius:8px;padding:3px 6px;margin:2px -6px;position:relative;}
+  .row.hero .name{color:var(--hero);font-weight:800;font-size:14px;}
+  .hero-tag{display:inline-block;font-size:10px;color:#fff;background:var(--hero);border-radius:4px;padding:1px 4px;margin-left:4px;font-weight:600;}
+  .row .track{position:relative;height:18px;background:#f2f5fa;border-radius:4px;}
+  .row .bar{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,var(--brand-2),#6d8bff);}
+  .row .bar.sim{background:linear-gradient(90deg,#f59e0b,#fbbf24);}
+  .row.hero .bar.sim{background:linear-gradient(90deg,#ea580c,#f97316);}
+  .row .val{font-size:12px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;}
+  .rank-move{display:inline-block;font-size:10px;font-weight:700;border-radius:8px;padding:1px 6px;margin-left:4px;}
+  .rank-move.up{background:#e8f6ec;color:var(--ok);}
+  .rank-move.down{background:#fdeaea;color:var(--bad);}
+  .rank-move.flat{background:#eef1f7;color:var(--ink-3);}
+  .btn-toggle-sim{flex:none;padding:5px 12px;font-size:11.5px;font-weight:600;border-radius:7px;border:1px solid var(--brand-2);color:var(--brand-2);background:#fff;cursor:pointer;}
+  .btn-toggle-sim:hover{background:#eef3ff;}
+  .collapsed-sep{margin:6px 60px 6px 100px;padding:8px 0;text-align:center;font-size:12px;color:var(--ink-3);border:1px dashed #d9deea;border-radius:8px;cursor:pointer;user-select:none;}
+  .collapsed-sep b{color:var(--brand-2);font-weight:600;}
+  .collapsed-sep:hover{border-color:var(--brand-2);color:var(--brand-2);}
+  @media (max-width:980px){.sim-shell{flex-direction:column;}.sim-panel{width:100%;border-left:0;border-top:1px solid var(--line);}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="left">
+    <h1>组织绩效 · 模拟推演</h1>
+    <div class="sub">跨板块多指标组合模拟 + 自定义录入保费，看得分与排名连锁变化</div>
+  </div>
+  <div class="topbar-right">
+    <a class="btn-back" href="https://bj-marketing-cockpit.app.workbuddy.host/?sharecode=223MJJIZNE" target="_top">返回门户</a>
+    <a class="back" href="../index.html" target="_top">返回工作台</a>
+  </div>
+</div>
+
+<div class="sim-shell">
+  <div class="sim-main">
+    <div class="sec-title">四大板块得分与排名 <small>黄色卡片 = 正在模拟的板块</small></div>
+    <div class="overview" id="overview"></div>
+    <div class="sec-title">保费缺口速览 <small>当前渠道：<span id="gapSector" style="color:var(--warn);font-weight:700">营销</span> · 距各档位缺口（万元）</small></div>
+    <div class="gap-overview" id="gapOverview"></div>
+    <div class="sec-title">分公司得分排名 <small>橙色柱 = 模拟后得分；点标签切换板块</small></div>
+    <div class="rank-wrap" id="rankWrap"></div>
+  </div>
+
+  <div class="sim-panel">
+    <div class="panel-sec">
+      <h4>多板块模拟设置（可跨板块同时模拟）</h4>
+      <div id="sectorList"></div>
+    </div>
+    <div class="panel-sec">
+      <h4>模拟结果对比</h4>
+      <div class="summary" id="summary"></div>
+      <div class="hint" id="simHint"></div>
+    </div>
+    <button class="btn-reset" id="btnReset">重置（清除所有模拟）</button>
+  </div>
+</div>
+
+<script src="../data/performance.js"></script>
+<script>
+let DATA = window.PERFORMANCE_DATA || null;
+fetch("../data/performance.json", {cache:"no-store"}).then(r=>r.json()).then(d=>{DATA=d;init();}).catch(()=>{ if(DATA) init(); });
+
+const simState = { sectors:{}, viewSector:"营销" };
+let rankExpanded = false;
+let collapsedSections = new Set();
+
+function init(){
+  resetAll();
+  // 默认全部收起，需要时自行点开设置
+  collapsedSections = new Set(["营销","银保","中介","整体"]);
+  renderAll();
+}
+function resetAll(){
+  simState.sectors = {};
+  DATA.sectors.forEach(s=>{
+    simState.sectors[s] = {};
+    Object.keys(DATA.gap.bySector[s]||{}).forEach(m => simState.sectors[s][m] = {mode:"none"});
+  });
+}
+function bjRec(sector){ return DATA.branches[sector].filter(r=>r!=null).find(r=>r.name===DATA.beijingName); }
+function totalOf(rec){ return rec.d.reduce((a,v)=>a+(v==null?0:v),0); }
+function rankOf(sector, bjTotalOverride){
+  const recs = DATA.branches[sector].filter(r=>r!=null);
+  const my = bjTotalOverride!=null ? bjTotalOverride : totalOf(bjRec(sector));
+  return recs.filter(r => (r.name===DATA.beijingName ? 0 : totalOf(r)) >= my).length + 1;
+}
+function metricFull(sector, metric){ return (DATA.gap.metricsFull[sector]||{})[metric] || 0; }
+/* 系统精确得分公式：完成率<50%得0，否则 LOOKUP 分段系数 × 完成率，封顶 */
+function scorePct(rate, coef, cap){
+  if(rate < 0.5) return 0;
+  const bounds = [0.5, 0.6, 0.8, 0.9, 1.0];
+  let k = 0;
+  for(let i=0;i<bounds.length;i++){ if(rate >= bounds[i]) k = i; }
+  return Math.min(coef[k] * rate, cap);
+}
+function scoreCfg(sector, metric){
+  const p = (DATA.score.params||{})[sector] || {};
+  const arr = p[metric];
+  if(!arr) return null;
+  return { coef: arr.slice(0,5), cap: arr[5] };
+}
+function weightedParts(metric){ return ((DATA.score||{}).weighted||{})[metric] || null; }
+/* 同比增长率得分（LET 公式） */
+function yoyScore(yoy){
+  if(yoy < -0.1) return 0;
+  if(yoy < 0) return 80 * ((yoy + 0.1) / 0.1);
+  if(yoy < 0.05) return 80 + 10 * (yoy / 0.05);
+  if(yoy < 0.1) return 90 + 10 * ((yoy - 0.05) / 0.05);
+  return 120;
+}
+/* 渠道标保综合得分 = 完成率得分×80% + 同比得分×20% + 贡献度得分（贡献度含全系统连带） */
+function biaobaoScore(sector, newDone){
+  const bb = (DATA.score.biaobao||{})[sector];
+  const g = DATA.gap.bySector[sector]["标准保费"];
+  const annual = g.annual;
+  const rateScore = scorePct(newDone / annual, [70,80,95,105,110], 130);
+  const yoy = (newDone - bb.lastYear) / bb.lastYear;
+  const yoyS = yoyScore(yoy);
+  const otherTotal = bb.total - g.done;   // 其他分公司标保之和（固定）
+  const contrib = newDone / (otherTotal + newDone);
+  const contribS = contrib * 50;
+  return rateScore*0.8 + yoyS*0.2 + contribS;
+}
+
+/* 计算全部板块的模拟结果 */
+function simCompute(){
+  const channels = ["营销","银保","中介"];
+  const overallMap = DATA.score.map || {};
+  // 各渠道指标 base(原值) + target(目标完成值)
+  const base = {}, target = {}, explicit = {营销:{},银保:{},中介:{}};
+  for(const s of channels){
+    base[s] = {}; target[s] = {};
+    for(const [m, g] of Object.entries(DATA.gap.bySector[s])){
+      base[s][m] = {annual:g.annual, done:g.done};
+      target[s][m] = g.done;
+    }
+  }
+  base["整体"] = {};
+  for(const [m, parts] of Object.entries(overallMap)){
+    let annual=0, done=0;
+    for(const [sec,mm] of parts){ annual += base[sec][mm].annual; done += base[sec][mm].done; }
+    base["整体"][m] = {annual, done};
+  }
+  // 渠道显式设置
+  for(const s of channels){
+    const metrics = simState.sectors[s] || {};
+    for(const [m,cfg] of Object.entries(metrics)){
+      if(cfg.mode==="none") continue;
+      const v = cfg.mode==="tier" ? base[s][m].annual*cfg.tier/100 : Number(cfg.value);
+      if(!(v>=0)) continue;
+      target[s][m] = v;
+      explicit[s][m] = true;
+    }
+  }
+  // 整体设置 → 按预算占比分摊到未显式设置的渠道
+  const overallMetrics = simState.sectors["整体"] || {};
+  for(const [m,cfg] of Object.entries(overallMetrics)){
+    if(cfg.mode==="none") continue;
+    const v = cfg.mode==="tier" ? base["整体"][m].annual*cfg.tier/100 : Number(cfg.value);
+    if(!(v>=0)) continue;
+    const parts = overallMap[m]; if(!parts) continue;
+    const curTotal = parts.reduce((a,[sec,mm])=>a+target[sec][mm],0);
+    const gap = v - curTotal;
+    const freeParts = parts.filter(([sec,mm])=>!explicit[sec][mm]);
+    if(!freeParts.length) continue;
+    const freeAnnual = freeParts.reduce((a,[sec,mm])=>a+base[sec][mm].annual,0);
+    for(const [sec,mm] of freeParts){
+      target[sec][mm] += gap * (base[sec][mm].annual / freeAnnual);
+    }
+  }
+  // 计算得分变化
+  const sectorDelta = {营销:0,银保:0,中介:0,整体:0};
+  const allChanges = [];
+  for(const s of channels){
+    for(const [m,b] of Object.entries(base[s])){
+      let oldScore, newScore;
+      if(m === "标准保费"){
+        oldScore = biaobaoScore(s, b.done);
+        newScore = biaobaoScore(s, target[s][m]);
+      }else{
+        const sc = scoreCfg(s,m); if(!sc) continue;
+        oldScore = scorePct(b.done/b.annual, sc.coef, sc.cap);
+        newScore = scorePct(target[s][m]/b.annual, sc.coef, sc.cap);
+      }
+      const full = metricFull(s,m);
+      const delta = (newScore-oldScore)*full/100;
+      sectorDelta[s] += delta;
+      if(Math.abs(target[s][m]-b.done) > 1e-6){
+        allChanges.push({sector:s, metric:m, curRate:b.done/b.annual, newRate:target[s][m]/b.annual, oldScore, newScore, delta, curValue:b.done, newValue:target[s][m], full});
+      }
+    }
+  }
+  // 整体：加权指标(首年期交/标保) 与 直接LOOKUP(趸交/长缴/短险)
+  for(const [m,b] of Object.entries(base["整体"])){
+    const w = weightedParts(m);
+    const full = metricFull("整体",m);
+    let oldScore, newScore;
+    if(w){
+      oldScore = w.reduce((a,[sec,mm,wt])=>{
+        if(mm==="标准保费") return a + biaobaoScore(sec, base[sec][mm].done)*wt;
+        const sc=scoreCfg(sec,mm); return a + scorePct(base[sec][mm].done/base[sec][mm].annual, sc.coef, sc.cap)*wt;
+      },0);
+      newScore = w.reduce((a,[sec,mm,wt])=>{
+        if(mm==="标准保费") return a + biaobaoScore(sec, target[sec][mm])*wt;
+        const sc=scoreCfg(sec,mm); return a + scorePct(target[sec][mm]/base[sec][mm].annual, sc.coef, sc.cap)*wt;
+      },0);
+    }else{
+      const sc = scoreCfg("整体",m); if(!sc) continue;
+      oldScore = scorePct(b.done/b.annual, sc.coef, sc.cap);
+      const newDone = (overallMap[m]||[]).reduce((a,[sec,mm])=>a+target[sec][mm],0);
+      newScore = scorePct(newDone/b.annual, sc.coef, sc.cap);
+    }
+    const delta = (newScore-oldScore)*full/100;
+    sectorDelta["整体"] += delta;
+    if(Math.abs(delta) > 1e-6){
+      allChanges.push({sector:"整体", metric:m+"(连带)", curRate:null, newRate:null, oldScore, newScore, delta, curValue:null, newValue:null, full});
+    }
+  }
+  // 组装结果
+  const results = {};
+  for(const s of DATA.sectors){
+    const bj = bjRec(s);
+    const curTotal = totalOf(bj);
+    const delta = sectorDelta[s] || 0;
+    const newTotal = curTotal + delta;
+    const hasSetting = Object.values(simState.sectors[s]||{}).some(c=>c.mode!=="none");
+    const changes = allChanges.filter(c=>c.sector===s);
+    results[s] = { changes, totalDelta:delta, curTotal, newTotal, curRank:rankOf(s), newRank:rankOf(s,newTotal), hasSim: hasSetting || Math.abs(delta)>0.005 };
+  }
+  return results;
+}
+
+function renderSectorList(){
+  const el = document.getElementById("sectorList");
+  const results = simCompute();
+  el.innerHTML = DATA.sectors.map(s=>{
+    const metrics = simState.sectors[s] || {};
+    const names = Object.keys(metrics);
+    const hasSim = results[s].hasSim;
+    const simCount = results[s].changes.length;
+    const collapsed = collapsedSections.has(s);
+    const body = names.map(m=>{
+      const cfg = metrics[m];
+      const g = DATA.gap.bySector[s][m];
+      const full = metricFull(s,m);
+      const curPct = (g.done/g.annual*100);
+      const opts = ["none","50","60","80","90","100","custom"].map(o=>{
+        let label = o==="none"?"实际":(o==="custom"?"自定义":o+"%");
+        let active = false;
+        if(o==="none") active = cfg.mode==="none";
+        else if(o==="custom") active = cfg.mode==="custom";
+        else active = (cfg.mode==="tier" && cfg.tier===+o);
+        const isTier = o!=="none" && o!=="custom";
+        const done = isTier && curPct >= +o;
+        const cls = ["m-btn"];
+        if(done) cls.push("done");
+        else if(active) cls.push(o==="custom"?"custom-on":"active");
+        const dis = done ? "disabled" : "";
+        return `<button class="${cls.join(' ')}" data-s="${s}" data-m="${m}" data-o="${o}" ${dis} title="${done?'当前已达成该档位':''}">${label}</button>`;
+      }).join("");
+      const showInput = cfg.mode==="custom";
+      return `<div class="m-item ${cfg.mode!=='none'?'sim-on':''}">
+        <div class="m-head"><span class="m-name"><span class="m-dot"></span>${m}</span><span class="m-full">满分${full} · 当前${curPct.toFixed(1)}%</span></div>
+        <div class="m-opts">${opts}</div>
+        <input class="m-input ${showInput?'show':''}" data-s="${s}" data-m="${m}" type="number" min="0" placeholder="输入达成保费（万元）" value="${cfg.mode==='custom'?(cfg.value||''):''}">
+        <div class="m-cur">达成 ${g.done.toLocaleString(undefined,{maximumFractionDigits:1})} / 目标 ${g.annual.toLocaleString()} 万</div>
+      </div>`;
+    }).join("");
+    return `<div class="sec-block ${hasSim?'has-sim':''} ${collapsed?'collapsed':''}" data-s="${s}">
+      <div class="sec-head"><span class="left"><span class="dot"></span>${s}${simCount?`<span class="cnt">· ${simCount}项模拟</span>`:''}</span><span class="sec-arrow">▾</span></div>
+      <div class="sec-body">${body}</div>
+    </div>`;
+  }).join("");
+
+  el.querySelectorAll(".sec-head").forEach(h=>h.onclick=()=>{
+    const s = h.closest(".sec-block").dataset.s;
+    if(collapsedSections.has(s)) collapsedSections.delete(s); else collapsedSections.add(s);
+    simState.viewSector = s;
+    renderAll();
+  });
+  el.querySelectorAll(".m-btn").forEach(b=>b.onclick=()=>{
+    const s=b.dataset.s, m=b.dataset.m, o=b.dataset.o;
+    const cfg = simState.sectors[s][m];
+    if(o==="none"){ cfg.mode="none"; }
+    else if(o==="custom"){ cfg.mode="custom"; if(!(cfg.value>=0)) cfg.value=""; }
+    else { cfg.mode="tier"; cfg.tier=+o; }
+    simState.viewSector = s;
+    renderAll();
+  });
+  el.querySelectorAll(".m-input").forEach(inp=>inp.oninput=()=>{
+    const s=inp.dataset.s, m=inp.dataset.m;
+    simState.sectors[s][m].value = inp.value;
+    renderAll();
+  });
+}
+
+function renderAll(){ renderSectorList(); renderGapOverview(); renderOverview(); renderRank(); renderSummary(); }
+
+function renderOverview(){
+  const results = simCompute();
+  document.getElementById("overview").innerHTML = DATA.sectors.map(s=>{
+    const r = results[s];
+    const delta = r.hasSim ? r.totalDelta : 0;
+    const rankMove = r.hasSim ? (r.newRank - r.curRank) : 0;
+    const moveTxt = !r.hasSim ? '' : (rankMove===0?'<span class="rank-move flat">名次不变</span>'
+      : rankMove<0?`<span class="rank-move up">↑ ${Math.abs(rankMove)} 名</span>`
+      :`<span class="rank-move down">↓ ${Math.abs(rankMove)} 名</span>`);
+    return `<div class="ov-card ${r.hasSim?'sim':''}">
+      <span class="tag">${s}</span>
+      ${r.hasSim?'<span class="simtag">模拟中</span>':''}
+      <div class="ov-actual"><span class="lbl">实际得分</span><span class="num">${r.curTotal.toFixed(2)}</span></div>
+      <div class="ov-rank"><b>第 ${r.curRank} 名</b></div>
+      ${r.hasSim?`<div class="ov-sim">
+        <div class="os-row"><span class="lbl">模拟得分</span><span class="num">${r.newTotal.toFixed(2)}</span></div>
+        <div class="os-row"><span class="delta ${delta>=0?'delta-up':'delta-down'}">${delta>=0?'+':''}${delta.toFixed(2)} 分</span><span>第 <b>${r.newRank}</b> 名 ${moveTxt}</span></div>
+      </div>`:''}
+    </div>`;
+  }).join("");
+}
+
+function renderRank(){
+  const s = simState.viewSector;
+  const results = simCompute();
+  const r = results[s];
+  const recs = DATA.branches[s].filter(x=>x!=null).map(x=>({name:x.name, total:totalOf(x), isBj:x.name===DATA.beijingName}));
+  recs.forEach(x=>{ if(x.isBj && r.hasSim) x.total = r.newTotal; });
+  recs.sort((a,b)=>b.total-a.total);
+  const N = recs.length;
+  const bjRank = recs.findIndex(x=>x.isBj)+1;
+  const full = DATA.full[s]||100;
+  const el = document.getElementById("rankWrap");
+
+  const makeRow = (x, i)=>{
+    const hero = x.isBj;
+    const barsim = hero && r.hasSim ? ' sim' : '';
+    const w = Math.min((x.total/full*100),100).toFixed(1);
+    return `<div class="row${hero?' hero':''}">
+      <div class="name"><span class="rk">${i+1}.</span>${x.name}${hero?'<span class="hero-tag">我司</span>':''}</div>
+      <div class="track"><div class="bar${barsim}" style="width:${w}%"></div></div>
+      <div class="val">${x.total.toFixed(2)}</div>
+    </div>`;
+  };
+  let body = '';
+  if(rankExpanded){
+    body = recs.map((x,i)=>makeRow(x,i)).join("");
+  }else{
+    const TOP=3, BOTTOM=3, NEAR=2;
+    const shouldShow = rank => rank<=TOP || rank>=N-BOTTOM+1 || Math.abs(rank-bjRank)<=NEAR;
+    let hidden=0;
+    recs.forEach((x,i)=>{
+      const rank=i+1;
+      if(shouldShow(rank)){
+        if(hidden>0){ body += `<div class="collapsed-sep">⋯⋯ 中间还有 <b>${hidden}</b> 家已折叠 · 点击展开 ⋯⋯</div>`; hidden=0; }
+        body += makeRow(x,i);
+      }else{ hidden++; }
+    });
+    if(hidden>0){ body += `<div class="collapsed-sep">⋯⋯ 中间还有 <b>${hidden}</b> 家已折叠 · 点击展开 ⋯⋯</div>`; }
+  }
+
+  const tabs = DATA.sectors.map(sec=>`<span class="rank-tab ${sec===s?'active':''} ${results[sec].hasSim?'has-sim':''}" data-s="${sec}">${sec}${results[sec].hasSim?'<span class="rank-move up">模</span>':''}</span>`).join("");
+  const bjNewRankRow = recs.findIndex(x=>x.isBj)+1;
+  const head = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+    <div class="rank-tabs">${tabs}</div>
+    <div style="font-size:12px;color:var(--ink-3)">北京（我司）：<b style="color:var(--hero)">第 ${r.curRank} 名</b> → <b style="color:${r.hasSim?'#ea580c':'var(--hero)'}">第 ${bjNewRankRow} 名</b>${r.hasSim && bjNewRankRow!==r.curRank? ` <span class="rank-move ${bjNewRankRow<r.curRank?'up':'down'}">↑${r.curRank-bjNewRankRow}名</span>`:''}</div>
+    <button class="btn-toggle-sim" id="btnRankToggle">显示全部 ${N} 家</button>
+  </div>`;
+  el.innerHTML = head + body;
+
+  el.querySelectorAll(".rank-tab").forEach(t=>t.onclick=()=>{ simState.viewSector=t.dataset.s; renderGapOverview(); renderRank(); });
+  const btn = document.getElementById("btnRankToggle");
+  btn.textContent = rankExpanded ? "收起（仅看重点）" : `显示全部 ${N} 家`;
+  btn.onclick = ()=>{ rankExpanded = !rankExpanded; renderRank(); };
+  el.querySelectorAll(".collapsed-sep").forEach(c=>c.onclick=()=>{ rankExpanded=true; renderRank(); });
+}
+
+function renderGapOverview(){
+  const el = document.getElementById("gapOverview");
+  if(!el) return;
+  const s = simState.viewSector;
+  document.getElementById("gapSector").textContent = s;
+  const tiers = DATA.gap.tiers;
+  const metrics = DATA.gap.bySector[s] || {};
+  let html = `<table class="gap-table"><thead><tr><th class="c-l">指标</th><th>当前完成率</th>${tiers.map(t=>`<th>距${t}%</th>`).join("")}</tr></thead><tbody>`;
+  Object.entries(metrics).forEach(([m,g])=>{
+    const cur = (g.done/g.annual*100).toFixed(1);
+    const cells = tiers.map(t=>{
+      const gap = g.tiers[t].gap;
+      return gap <= 0.5 ? `<td class="done">—</td>` : `<td class="gap">${Math.round(gap).toLocaleString()}</td>`;
+    }).join("");
+    html += `<tr><td class="c-l">${m}</td><td class="rate">${cur}%</td>${cells}</tr>`;
+  });
+  html += `</tbody></table>`;
+  el.innerHTML = html;
+}
+
+function renderSummary(){
+  const results = simCompute();
+  const el = document.getElementById("summary");
+  const simSectors = DATA.sectors.filter(s=>results[s].hasSim);
+  if(!simSectors.length){
+    el.innerHTML = '<div class="srow" style="border:0;margin:0"><span class="k">未设置模拟指标</span></div>';
+    document.getElementById("simHint").innerHTML = `✓ 得分变化采用<b>系统精确公式</b>计算。在每个板块区块内设置指标档位或自定义保费，可<b>跨板块同时模拟</b>，整体板块自动连带。`;
+    return;
+  }
+  let html = '';
+  let grandDelta = 0;
+  simSectors.forEach(s=>{
+    const r = results[s];
+    grandDelta += r.totalDelta;
+    html += `<div class="sum-sec ${html?'':'first'}">${s} · 总分 ${r.curTotal.toFixed(2)} → <span style="color:${r.totalDelta>=0?'#16a34a':'#dc2626'}">${r.newTotal.toFixed(2)}</span>（第 ${r.curRank} → 第 ${r.newRank} 名）</div>`;
+    html += r.changes.map(c=>{
+      const gap = c.newValue==null ? null : (c.newValue - c.curValue);
+      const rateTxt = c.curRate==null ? '' : `完成率 ${(c.curRate*100).toFixed(1)}%→${(c.newRate*100).toFixed(1)}% · `;
+      const gapTxt = gap==null ? '' : `<b style="color:${gap>=0?'#d97706':'#dc2626'}">${gap>=0?'+':''}${gap.toLocaleString(undefined,{maximumFractionDigits:1})}万</b> · `;
+      return `<div class="subchange">
+        <span>${c.metric}</span>
+        <span style="text-align:right">${rateTxt}${gapTxt}得分 ${c.oldScore.toFixed(1)}→${c.newScore.toFixed(1)} · <span class="${c.delta>=0?'delta-up':'delta-down'}">${c.delta>=0?'+':''}${c.delta.toFixed(2)}分</span></span>
+      </div>`;
+    }).join("");
+  });
+  html += `<div class="srow"><span class="k">总得分变化</span><span class="v ${grandDelta>=0?'delta-up':'delta-down'}">${grandDelta>=0?'+':''}${grandDelta.toFixed(2)} 分</span></div>`;
+  el.innerHTML = html;
+  document.getElementById("simHint").innerHTML = `✓ 得分变化采用<b>系统精确公式</b>（LOOKUP 分段系数×完成率，封顶）计算；整体板块随渠道<b>自动连带</b>更新；整体标准保费为渠道加权（近系统口径）。`;
+}
+
+document.getElementById("btnReset").onclick=()=>{
+  resetAll();
+  collapsedSections.clear();
+  renderAll();
+};
+</script>
+</body>
+</html>
